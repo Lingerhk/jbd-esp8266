@@ -1,0 +1,215 @@
+root@armbian-8g:/home/s0nnet/project/jbdtool# ./jbdtool -t serial:/dev/ttyACM0 -d 5 -a
+main.c(866) main: transport: 0x7fd41b171a, target: 0x7fd41b1721
+main.c(892) main: transport: serial
+module.c(51) mybmm_load_module: NOT found.
+module.c(72) mybmm_load_module: init: 0x414954
+module.c(79) mybmm_load_module: adding module: serial
+main.c(895) main: tp: 0x530880
+module.c(45) mybmm_load_module: mp->name: serial, mp->type: 2
+module.c(51) mybmm_load_module: NOT found.
+module.c(72) mybmm_load_module: init: 0x409530
+module.c(79) mybmm_load_module: adding module: jbd
+main.c(898) main: cp: 0x530730
+jbd.c(420) jbd_new: transport: serial
+jbd.c(429) jbd_new: pp->target: /dev/ttyACM0, pp->opts:
+serial.c(99) serial_new: target: /dev/ttyACM0
+serial.c(160) serial_new: target: /dev/ttyACM0, speed: 9600, data: 8, parity: N, stop: 1, vmin: 0, vtime: 5
+main.c(917) main: p: 0x7fd41b1725, target: 0x7fd41b1721
+main.c(919) main: lockfile: /tmp/ttyACM0.lock
+main.c(921) main: lockfd: 3
+main.c(930) main: charge: -1, discharge: -1
+main.c(955) main: reset: 0
+main.c(970) main: mqtt: (nil)
+main.c(1024) main: outfp: 0x268d8b30
+jbd.c(440) jbd_open: opening...
+serial.c(256) serial_open: target: /dev/ttyACM0
+serial.c(264) serial_open: path: /dev/ttyACM0
+serial.c(171) set_interface_attribs: fd: 4, speed: 9600, data: 8, parity: 0, stop: 1, vmin: 0, vtime: 5
+jbd_info.c(290) jbd_get_info: transport: serial
+jbd.c(300) jbd_rw: action: a5, reg: 3, data: 0x7fd41b04e8, datasz: 256
+jbd.c(99) jbd_cmd: action: a5, reg: 3, data: 0x7fd41b04e8, len: 0
+jbd.c(41) jbd_crc: len: 2
+jbd.c(42) jbd_crc: crc: 0
+jbd.c(44) jbd_crc: crc: fffd
+jbd.c(114) jbd_cmd: returning: 7
+cmd(7):
+0000: DD A5 03 00 FF FD 77                               ......w
+jbd.c(307) jbd_rw: retries: 5
+jbd.c(312) jbd_rw: writing...
+jbd.c(314) jbd_rw: bytes: 7
+jbd.c(317) jbd_rw: bytes: 45
+jbd.c(53) jbd_verify: len: 45
+verify(45):
+0000: DD 03 00 26 14 FB FF 71 30 74 32 C8 00 E9 30 C4    ...&...q0t2...0.
+0010: 00 00 00 00 00 00 76 63 03 10 03 0B 43 0B 16 0B    ......vc....C...
+0020: 27 00 00 00 30 C0 30 74 00 00 F6 BC 77             '...0.0t....w
+jbd.c(59) jbd_verify: start bit: dd
+jbd.c(62) jbd_verify: register: 3, wanted: 3
+jbd.c(65) jbd_verify: status: 0
+jbd.c(70) jbd_verify: data_length: 38, len - 7: 38
+jbd.c(41) jbd_crc: len: 40
+jbd.c(42) jbd_crc: crc: 0
+jbd.c(44) jbd_crc: crc: f6bc
+jbd.c(77) jbd_verify: my_crc: f6bc, pkt_crc: f6bc
+jbd.c(85) jbd_verify: stop bit: 77
+jbd.c(88) jbd_verify: good data!
+jbd.c(323) jbd_rw: returning: 38
+jbd_info.c(199) jbd_std_get_info: voltage: 53.71
+jbd_info.c(200) jbd_std_get_info: current: -1.43
+jbd_info.c(201) jbd_std_get_info: capacity: 124.04
+jbd_info.c(206) jbd_std_get_info: fullcap: 130.00
+jbd_info.c(207) jbd_std_get_info: cycles: 233
+jbd_info.c(208) jbd_std_get_info: pctcap: 63
+jbd_info.c(223) jbd_std_get_info: balance: 0000000000000000
+jbd_info.c(239) jbd_std_get_info: protect: 0000000000000000
+jbd_info.c(248) jbd_std_get_info: year: 2024, mon: 6, day: 4
+jbd_info.c(251) jbd_std_get_info: fetstate: 3
+jbd_info.c(252) jbd_std_get_info: mfgdate: 20240604
+jbd_info.c(253) jbd_std_get_info: version: 11.8
+jbd_info.c(257) jbd_std_get_info: strings: 16
+jbd_info.c(258) jbd_std_get_info: probes: 3
+jbd_info.c(263) jbd_std_get_info: temp[0]: 2883
+jbd_info.c(263) jbd_std_get_info: temp[1]: 2838
+jbd_info.c(263) jbd_std_get_info: temp[2]: 2855
+jbd_info.c(269) jbd_std_get_info: temp 0: 32.274
+jbd_info.c(269) jbd_std_get_info: temp 1: 32.193
+jbd_info.c(269) jbd_std_get_info: temp 2: 32.223
+jbd.c(300) jbd_rw: action: a5, reg: 4, data: 0x7fd41b04e8, datasz: 256
+jbd.c(99) jbd_cmd: action: a5, reg: 4, data: 0x7fd41b04e8, len: 0
+jbd.c(41) jbd_crc: len: 2
+jbd.c(42) jbd_crc: crc: 0
+jbd.c(44) jbd_crc: crc: fffc
+jbd.c(114) jbd_cmd: returning: 7
+cmd(7):
+0000: DD A5 04 00 FF FC 77                               ......w
+jbd.c(307) jbd_rw: retries: 5
+jbd.c(312) jbd_rw: writing...
+jbd.c(314) jbd_rw: bytes: 7
+jbd.c(317) jbd_rw: bytes: 39
+jbd.c(53) jbd_verify: len: 39
+verify(39):
+0000: DD 04 00 20 0D 4D 0C F7 0D 05 0C FF 0D 2E 0C FC    ... .M..........
+0010: 0D 01 0D 0B 0D 0C 0D 4D 0D 1C 0C F9 0D 38 0D 49    .......M.....8.I
+0020: 0D 56 0D 0D F9 44 77                               .V...Dw
+jbd.c(59) jbd_verify: start bit: dd
+jbd.c(62) jbd_verify: register: 4, wanted: 4
+jbd.c(65) jbd_verify: status: 0
+jbd.c(70) jbd_verify: data_length: 32, len - 7: 32
+jbd.c(41) jbd_crc: len: 34
+jbd.c(42) jbd_crc: crc: 0
+jbd.c(44) jbd_crc: crc: f944
+jbd.c(77) jbd_verify: my_crc: f944, pkt_crc: f944
+jbd.c(85) jbd_verify: stop bit: 77
+jbd.c(88) jbd_verify: good data!
+jbd.c(323) jbd_rw: returning: 32
+jbd.c(300) jbd_rw: action: a5, reg: 5, data: 0x7fd41b0834, datasz: 32
+jbd.c(99) jbd_cmd: action: a5, reg: 5, data: 0x7fd41b0834, len: 0
+jbd.c(41) jbd_crc: len: 2
+jbd.c(42) jbd_crc: crc: 0
+jbd.c(44) jbd_crc: crc: fffb
+jbd.c(114) jbd_cmd: returning: 7
+cmd(7):
+0000: DD A5 05 00 FF FB 77                               ......w
+jbd.c(307) jbd_rw: retries: 5
+jbd.c(312) jbd_rw: writing...
+jbd.c(314) jbd_rw: bytes: 7
+jbd.c(317) jbd_rw: bytes: 23
+jbd.c(53) jbd_verify: len: 23
+verify(23):
+0000: DD 05 00 10 53 50 32 31 53 30 30 31 4C 32 31 53    ....SP21S001L21S
+0010: 31 35 30 41 FC 2D 77                               150A.-w
+jbd.c(59) jbd_verify: start bit: dd
+jbd.c(62) jbd_verify: register: 5, wanted: 5
+jbd.c(65) jbd_verify: status: 0
+jbd.c(70) jbd_verify: data_length: 16, len - 7: 16
+jbd.c(41) jbd_crc: len: 18
+jbd.c(42) jbd_crc: crc: 0
+jbd.c(44) jbd_crc: crc: fc2d
+jbd.c(77) jbd_verify: my_crc: fc2d, pkt_crc: fc2d
+jbd.c(85) jbd_verify: stop bit: 77
+jbd.c(88) jbd_verify: good data!
+jbd.c(323) jbd_rw: returning: 16
+jbd_info.c(298) jbd_get_info: r: 0
+jbd.c(131) jbd_get_protect: protect: 0000000000000000
+jbd_info.c(307) jbd_get_info: cell 0: 3.405
+jbd_info.c(307) jbd_get_info: cell 1: 3.319
+jbd_info.c(307) jbd_get_info: cell 2: 3.333
+jbd_info.c(307) jbd_get_info: cell 3: 3.327
+jbd_info.c(307) jbd_get_info: cell 4: 3.374
+jbd_info.c(307) jbd_get_info: cell 5: 3.324
+jbd_info.c(307) jbd_get_info: cell 6: 3.329
+jbd_info.c(307) jbd_get_info: cell 7: 3.339
+jbd_info.c(307) jbd_get_info: cell 8: 3.340
+jbd_info.c(307) jbd_get_info: cell 9: 3.405
+jbd_info.c(307) jbd_get_info: cell 10: 3.356
+jbd_info.c(307) jbd_get_info: cell 11: 3.321
+jbd_info.c(307) jbd_get_info: cell 12: 3.384
+jbd_info.c(307) jbd_get_info: cell 13: 3.401
+jbd_info.c(307) jbd_get_info: cell 14: 3.414
+jbd_info.c(307) jbd_get_info: cell 15: 3.341
+jbd_info.c(314) jbd_get_info: cells: total: 53.712, min: 3.319, max: 3.414, diff: 0.095, avg: 3.357
+main.c(257) dfloat: dint: label: Voltage, val: 53.709999
+main.c(269) dfloat: temp: %-25s %.3f
+Voltage                   53.710
+main.c(257) dfloat: dint: label: Current, val: -1.430000
+main.c(269) dfloat: temp: %-25s %.3f
+Current                   -1.430
+main.c(257) dfloat: dint: label: DesignCapacity, val: 130.000000
+main.c(269) dfloat: temp: %-25s %.3f
+DesignCapacity            130.000
+main.c(257) dfloat: dint: label: RemainingCapacity, val: 124.040001
+main.c(269) dfloat: temp: %-25s %.3f
+RemainingCapacity         124.040
+main.c(214) duint: label: PercentCapacity, val: 99
+main.c(226) duint: temp: %-25s %u
+PercentCapacity           99
+main.c(214) duint: label: CycleCount, val: 233
+main.c(226) duint: temp: %-25s %u
+CycleCount                233
+main.c(214) duint: label: Probes, val: 3
+main.c(226) duint: temp: %-25s %u
+Probes                    3
+main.c(214) duint: label: Strings, val: 16
+main.c(226) duint: temp: %-25s %u
+Strings                   16
+main.c(279) dstr: dint: label: Temps, val: 15.2,10.7,12.4
+main.c(291) dstr: temp: %-25s %s
+Temps                     15.2,10.7,12.4
+main.c(279) dstr: dint: label: Cells, val: 3.405,3.319,3.333,3.327,3.374,3.324,3.329,3.339,3.340,3.405,3.356,3.321,3.384,3.401,3.414,3.341
+main.c(291) dstr: temp: %-25s %s
+Cells                     3.405,3.319,3.333,3.327,3.374,3.324,3.329,3.339,3.340,3.405,3.356,3.321,3.384,3.401,3.414,3.341
+main.c(279) dstr: dint: label: Balance, val: 0000000000000000
+main.c(291) dstr: temp: %-25s %s
+Balance                   0000000000000000
+main.c(257) dfloat: dint: label: CellTotal, val: 53.711998
+main.c(269) dfloat: temp: %-25s %.3f
+CellTotal                 53.712
+main.c(257) dfloat: dint: label: CellMin, val: 3.319000
+main.c(269) dfloat: temp: %-25s %.3f
+CellMin                   3.319
+main.c(257) dfloat: dint: label: CellMax, val: 3.414000
+main.c(269) dfloat: temp: %-25s %.3f
+CellMax                   3.414
+main.c(257) dfloat: dint: label: CellDiff, val: 0.095000
+main.c(269) dfloat: temp: %-25s %.3f
+CellDiff                  0.095
+main.c(257) dfloat: dint: label: CellAvg, val: 3.357000
+main.c(269) dfloat: temp: %-25s %.3f
+CellAvg                   3.357
+main.c(279) dstr: dint: label: DeviceName, val: SP21S001L21S150A
+main.c(291) dstr: temp: %-25s %s
+DeviceName                SP21S001L21S150A
+main.c(279) dstr: dint: label: ManufactureDate, val: 20240604
+main.c(291) dstr: temp: %-25s %s
+ManufactureDate           20240604
+main.c(257) dfloat: dint: label: Version, val: 11.800000
+main.c(269) dfloat: temp: %-25s %.1f
+Version                   11.8
+main.c(279) dstr: dint: label: FET, val: Charge,Discharge
+main.c(291) dstr: temp: %-25s %s
+FET                       Charge,Discharge
+main.c(279) dstr: dint: label: Protect, val: 0
+main.c(291) dstr: temp: %-25s %s
+Protect                   0
+serial.c(485) serial_close: fd: 4
+main.c(1319) main: unlocking target
