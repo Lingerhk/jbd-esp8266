@@ -45,7 +45,6 @@ bool mqttConnected = false;
 #if RELAY_ENABLED
 unsigned long relayOffTime = 0;  // Timestamp when relay should turn off (0 = off)
 bool relayActive = false;
-const unsigned long RELAY_EXTEND_MS = 120000;  // Add 120 seconds each time triggered
 String relayReason = "";  // Global variable to track relay activation reason
 
 // Forward declarations
@@ -216,6 +215,10 @@ void updateRelayState() {
 void updateSystemStats() {
     JsonDocument doc;
 
+    String mac = WiFi.macAddress();
+    Serial.println("MAC: " + mac);
+    doc["Mac"] = mac;
+
     String ssid = WiFi.SSID();
     Serial.println("SSID: " + ssid);
     doc["Ssid"] = ssid;
@@ -241,7 +244,6 @@ void updateSystemStats() {
 void updateBMSData() {
     JsonDocument doc;
 
-    doc["Version"] = VERSION;
     int attempts = 0;
 
     bool hasBmsData = false;
@@ -368,25 +370,31 @@ void updateBMSData() {
     // Only run automatic condition checks if relay is not manually activated via API
     if (relayReason != "apicall_action") {
         bool relayTriggered = false;
+        unsigned long extendMs = 0;
 
-        // Check conditions (any one triggers relay)
-        if (doc["Current"].is<float>() && doc["Current"].as<float>() < RELAY_CURRENT_THRESHOLD) {
+        // Check conditions (any one triggers relay) with different TTL per reason
+        if (doc["Current"].is<float>() && doc["Current"].as<float>() < RELAY_CURRENT_THRESHOLD &&
+            doc["Voltage"].is<float>() && doc["Voltage"].as<float>() < 52.5) {
             relayTriggered = true;
             relayReason = "current_low";
-        } else if (doc["CellMin"].is<float>() && (doc["CellMin"].as<float>() * 1000.0) < RELAY_CELL_LOW_THRESHOLD) {
+            extendMs = 20000;  // 20 seconds
+        } else if (doc["CellMin"].is<float>() && doc["CellMin"].as<float>() < RELAY_CELL_LOW_THRESHOLD) {
             relayTriggered = true;
             relayReason = "cell_voltage_low";
+            extendMs = 400000;  // 400 seconds
         } else if (doc["Voltage"].is<float>() && doc["Voltage"].as<float>() < RELAY_VOLTAGE_THRESHOLD) {
             relayTriggered = true;
             relayReason = "voltage_low";
+            extendMs = 400000;  // 400 seconds
         } else if (doc["PercentCapacity"].is<float>() && doc["PercentCapacity"].as<float>() < RELAY_CHARGE_THRESHOLD) {
             relayTriggered = true;
             relayReason = "charge_low";
+            extendMs = 240000;  // 240 seconds
         }
 
         // Activate relay with TTL if triggered
         if (relayTriggered) {
-            activateRelay(RELAY_EXTEND_MS, relayReason);
+            activateRelay(extendMs, relayReason);
         }
     }
 
@@ -483,5 +491,5 @@ void loop() {
     digitalWrite(LED_BUILTIN, HIGH);
     Serial.println("Loop end");
 
-    delay(3000);
+    delay(2000);
 }
