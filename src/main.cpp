@@ -49,6 +49,28 @@ String relayReason = "";  // Global variable to track relay activation reason
 
 // Forward declarations
 void activateRelay(unsigned long durationMs, String reason);
+
+// MQTT callback for relay control
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+    String topicStr = String(topic);
+    String message = "";
+    for (unsigned int i = 0; i < length; i++) {
+        message += (char)payload[i];
+    }
+    Serial.println("MQTT received: " + topicStr + " = " + message);
+
+    if (topicStr == "jbd_bms_relay") {
+        unsigned long durationSeconds = message.toInt();
+        if (durationSeconds > 0 && durationSeconds <= 3600) {
+            unsigned long durationMs = durationSeconds * 1000;
+            relayReason = "mqtt_action";
+            activateRelay(durationMs, relayReason);
+            Serial.println("Relay activated via MQTT for " + String(durationSeconds) + "s");
+        } else {
+            Serial.println("Invalid MQTT relay duration (1-3600 seconds)");
+        }
+    }
+}
 #endif
 
 void tick() {
@@ -70,6 +92,9 @@ void setup() {
     WiFi.begin(SSID, PSK);
 
     client.setServer(MQTT_BROKER, 1883);
+    #if RELAY_ENABLED
+    client.setCallback(mqttCallback);
+    #endif
 
     // Initialize ElegantOTA (Async Mode)
     server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
@@ -367,8 +392,8 @@ void updateBMSData() {
 
     // Relay control logic with TTL
     #if RELAY_ENABLED
-    // Only run automatic condition checks if relay is not manually activated via API
-    if (relayReason != "apicall_action") {
+    // Only run automatic condition checks if relay is not manually activated via API/MQTT
+    if (relayReason != "apicall_action" && relayReason != "mqtt_action") {
         bool relayTriggered = false;
         unsigned long extendMs = 0;
 
@@ -466,6 +491,10 @@ void loop() {
 
     if (mqttConnected) {
         Serial.println("Connected to MQTT Broker");
+        #if RELAY_ENABLED
+        client.subscribe("jbd_bms_relay");
+        Serial.println("Subscribed to jbd_bms_relay");
+        #endif
     } else {
         Serial.println("Failed to connect to MQTT broker");
     }
