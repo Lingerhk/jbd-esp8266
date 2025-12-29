@@ -57,6 +57,10 @@ Before building, copy `Config.h.sample` to `Config.h` and fill in:
 **Testing:**
 - `BMS_MOCK_MODE` - Set to `1` to use mock BMS data, `0` for real serial communication
 
+**HTTP Update (Pull-based OTA):**
+- `HTTP_UPDATE_ENABLED` - Set to `true` to enable HTTP update feature, `false` to disable
+- `HTTP_UPDATE_URL` - URL to firmware.bin file (e.g., `http://server/firmware.bin`)
+
 Note: `Config.h` is gitignored to prevent credential leaks.
 
 ## Architecture
@@ -78,7 +82,9 @@ Note: `Config.h` is gitignored to prevent credential leaks.
 7. **Delay**: 3-second sleep between cycles
 
 ### OTA Updates
-The firmware includes ElegantOTA for wireless firmware updates in **async mode**:
+The firmware supports two OTA update methods:
+
+#### ElegantOTA (Push-based - Web Interface)
 - **Web Interface**: Access at `http://<device-ip>/update`
 - **Authentication**: Optional password protection (username: "admin", password: set via `OTA_PASSWORD` in Config.h)
 - **Root Page**: Simple status page at `http://<device-ip>/` shows "JBD BMS ESP8266 - OTA Ready"
@@ -87,6 +93,16 @@ The firmware includes ElegantOTA for wireless firmware updates in **async mode**
 - **Security**: Enable password protection by setting `OTA_PASSWORD` in Config.h
 - **Process**: Upload .bin file from PlatformIO build output (`.pio/build/d1_mini/firmware.bin`)
 - **Async Mode Benefits**: Non-blocking web server allows OTA updates without interrupting BMS data collection
+
+#### ESP8266httpUpdate (Pull-based - Remote Server)
+The firmware also supports pull-based OTA updates where the device fetches firmware from an HTTP server:
+- **Library**: Uses built-in [ESP8266httpUpdate](https://arduino-esp8266.readthedocs.io/en/latest/ota_updates/readme.html#http-server)
+- **Use Case**: Remote fleet updates, automated deployments, centralized firmware management
+- **Configuration**: Set `HTTP_UPDATE_URL` in Config.h to the firmware binary URL
+- **Automatic Check**: Checks for updates every loop cycle when WiFi is connected
+- **Version Comparison**: Passes current `VERSION` to server; server can return 304 if no update needed
+- **LED Indicator**: LED blinks during update download
+- **Auto-reboot**: Device automatically reboots after successful update
 
 ### HTTP API Endpoints
 The firmware provides REST API endpoints for monitoring and control:

@@ -1,7 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define VERSION "1.0.0"
+#define VERSION "1.0.1"
 
 #define WIFI_SSID "[WIFI_SSID]"
 #define WIFI_PW "[WIFI_PASSWORD]"
@@ -24,5 +24,9 @@
 
 // Mock Mode Configuration (for testing without physical BMS)
 #define BMS_MOCK_MODE 1                    // Set to 1 to use mock data, 0 for real serial
+
+// HTTP Update Configuration (ESP8266httpUpdate - pull-based OTA)
+#define HTTP_UPDATE_ENABLED true           // Set to false to disable HTTP update feature
+#define HTTP_UPDATE_URL "http://[OTA_SERVER]/jbd-esp8266/firmware.bin"                 // URL to firmware.bin (e.g., "http://server/firmware.bin")
 
 #endif

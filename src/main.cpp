@@ -2,6 +2,7 @@
 #include <ESP8266WiFi.h>
 #include <ESPAsyncTCP.h>
 #include <ESPAsyncWebServer.h>
+#include <ESP8266httpUpdate.h>
 
 // Enable async mode for ElegantOTA
 #define ELEGANTOTA_USE_ASYNC_WEBSERVER 1
@@ -78,6 +79,41 @@ void tick() {
     int state = digitalRead(LED_BUILTIN);  // get the current state of GPIO1 pin
     digitalWrite(LED_BUILTIN, !state);     // set pin to the opposite state
 }
+
+#if HTTP_UPDATE_ENABLED
+// Check and perform HTTP update from configured URL
+void checkHttpUpdate() {
+    if (strlen(HTTP_UPDATE_URL) == 0) {
+        Serial.println("HTTP Update: URL not configured, skipping");
+        return;
+    }
+
+    Serial.println("Checking for HTTP update from: " + String(HTTP_UPDATE_URL));
+
+    WiFiClient updateClient;
+    ESPhttpUpdate.setLedPin(LED_BUILTIN, LOW);
+    ESPhttpUpdate.rebootOnUpdate(true);
+
+    // Set authentication if OTA_PASSWORD is configured
+    if (strlen(OTA_PASSWORD) > 0) {
+        ESPhttpUpdate.setAuthorization("admin", OTA_PASSWORD);
+    }
+
+    t_httpUpdate_return ret = ESPhttpUpdate.update(updateClient, HTTP_UPDATE_URL, VERSION);
+
+    switch (ret) {
+        case HTTP_UPDATE_FAILED:
+            Serial.println("HTTP Update failed: " + String(ESPhttpUpdate.getLastError()) + " - " + ESPhttpUpdate.getLastErrorString());
+            break;
+        case HTTP_UPDATE_NO_UPDATES:
+            Serial.println("HTTP Update: No update available (current version: " + String(VERSION) + ")");
+            break;
+        case HTTP_UPDATE_OK:
+            Serial.println("HTTP Update successful, rebooting...");
+            break;
+    }
+}
+#endif
 
 void setup() {
     Serial.begin(74880);
@@ -468,6 +504,11 @@ void loop() {
     if (wifiConnected) {
         // Handle OTA updates (async web server handles requests automatically)
         ElegantOTA.loop();
+
+        // Check for HTTP updates (pull-based OTA)
+        #if HTTP_UPDATE_ENABLED
+        checkHttpUpdate();
+        #endif
     }
 
     mqttConnected = wifiConnected;
