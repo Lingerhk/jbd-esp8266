@@ -81,12 +81,20 @@ void tick() {
 }
 
 #if HTTP_UPDATE_ENABLED
+unsigned long lastHttpUpdateCheck = 0;  // Last HTTP update check timestamp
+
 // Check and perform HTTP update from configured URL
 void checkHttpUpdate() {
     if (strlen(HTTP_UPDATE_URL) == 0) {
-        Serial.println("HTTP Update: URL not configured, skipping");
         return;
     }
+
+    // Check interval - skip if not enough time has passed (5 minutes)
+    unsigned long now = millis();
+    if (lastHttpUpdateCheck != 0 && (now - lastHttpUpdateCheck) < 300000) {
+        return;
+    }
+    lastHttpUpdateCheck = now;
 
     Serial.println("Checking for HTTP update from: " + String(HTTP_UPDATE_URL));
 
