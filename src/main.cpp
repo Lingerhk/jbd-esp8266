@@ -146,6 +146,10 @@ void setup() {
         response += "Version: " + String(VERSION) + "\n";
         response += "Build Date: " + String(__DATE__) + "\n";
         response += "Build Time: " + String(__TIME__) + "\n";
+        response += "MQTT Server: " + String(MQTT_BROKER) + "\n";
+        #if HTTP_UPDATE_ENABLED
+        response += "HTTP Update URL: " + String(HTTP_UPDATE_URL) + "\n";
+        #endif
         request->send(200, "text/plain", response);
     });
 
