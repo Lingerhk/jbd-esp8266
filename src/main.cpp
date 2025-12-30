@@ -41,6 +41,7 @@ String lastDetailJson = "{}";
 
 // Global connection status
 bool mqttConnected = false;
+bool bmsConnected = false;
 
 // Relay control with TTL
 #if RELAY_ENABLED
@@ -343,6 +344,7 @@ void updateSystemStats() {
 
     doc["Version"] = VERSION;
     doc["MqttOk"] = mqttConnected;
+    doc["BmsOk"] = bmsConnected;
 
     char jsonBuffer[128];
     serializeJson(doc, jsonBuffer);
@@ -518,6 +520,9 @@ void updateBMSData() {
     }
     #endif
 
+    // Update global BMS connection status
+    bmsConnected = hasBmsData && hasPackData;
+
     // Publish single JSON message
     char jsonBuffer[1024];
     serializeJson(doc, jsonBuffer);
@@ -609,9 +614,9 @@ void loop() {
 
     delay(1000);
 
-    updateSystemStats();
-
     updateBMSData();
+
+    updateSystemStats();
 
     client.loop();
 
