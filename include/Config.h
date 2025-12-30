@@ -1,7 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define VERSION "1.0.1"
+#define VERSION "1.0.5"
 
 #define WIFI_SSID "CokeZero"
 #define WIFI_PW "zlczq666666"
@@ -9,7 +9,7 @@
 #define MQTT_SERVER_IP "119.29.250.173"
 #define MQTT_USER "jbd"
 #define MQTT_PASSWORD "67dw1kf"
-#define OTA_PASSWORD ""  // Optional: Leave empty for no password protection
+#define OTA_PASSWORD "Iams0nnet"  // Optional: Leave empty for no password protection
 
 // Relay Control Configuration
 #define RELAY_ENABLED true            // Set to false to disable relay control
@@ -27,6 +27,6 @@
 
 // HTTP Update Configuration (ESP8266httpUpdate - pull-based OTA)
 #define HTTP_UPDATE_ENABLED true           // Set to false to disable HTTP update feature
-#define HTTP_UPDATE_URL "http://119.29.250.173/esp8266/firmware.bin"                 // URL to firmware.bin (e.g., "http://server/firmware.bin")
+#define HTTP_UPDATE_URL "http://119.29.250.173/jbd-esp8266/firmware.bin" // URL to firmware.bin (e.g., "http://server/firmware.bin")
 
 #endif
