@@ -104,14 +104,108 @@ The firmware also supports pull-based OTA updates where the device fetches firmw
 - **LED Indicator**: LED blinks during update download
 - **Auto-reboot**: Device automatically reboots after successful update
 
+#### Firmware Release to Remote Server
+To publish a new firmware version for pull-based OTA updates:
+
+**Server Details:**
+- **Host**: `s0nnet@192.168.8.95`
+- **Web Root**: `/usr/share/nginx/web/jbd-esp8266/`
+- **Nginx Config**: `/etc/nginx/conf.d/http.conf`
+
+**Release Steps:**
+1. Build the firmware:
+   ```bash
+   pio run
+   ```
+
+2. Copy firmware to server:
+   ```bash
+   scp .pio/build/d1_mini/firmware.bin s0nnet@192.168.8.95:/tmp/
+   ```
+
+3. Deploy firmware on server:
+   ```bash
+   ssh s0nnet@192.168.8.95 "sudo cp /tmp/firmware.bin /usr/share/nginx/web/jbd-esp8266/firmware.bin"
+   ```
+
+4. Calculate MD5 hash:
+   ```bash
+   ssh s0nnet@192.168.8.95 "md5sum /usr/share/nginx/web/jbd-esp8266/firmware.bin"
+   ```
+
+5. Update nginx config (`/etc/nginx/conf.d/http.conf`):
+   - Update `$latest_version` to match the new `VERSION` in Config.h
+   - Update `$firmware_md5` with the MD5 hash from step 4
+   ```bash
+   # Replace VERSION and MD5 with actual values
+   ssh s0nnet@192.168.8.95 "sudo sed -i 's/\$latest_version \"[^\"]*\"/\$latest_version \"1.0.4\"/' /etc/nginx/conf.d/http.conf"
+   ssh s0nnet@192.168.8.95 "sudo sed -i 's/\$firmware_md5 \"[^\"]*\"/\$firmware_md5 \"NEW_MD5_HASH\"/' /etc/nginx/conf.d/http.conf"
+   ```
+
+6. Reload nginx:
+   ```bash
+   ssh s0nnet@192.168.8.95 "sudo nginx -s reload"
+   ```
+
+**Nginx Configuration Reference** (`/etc/nginx/conf.d/http.conf`):
+```nginx
+server {
+    listen       80;
+    server_name 119.29.250.173;
+
+    root /usr/share/nginx/web;
+
+    location /jbd-esp8266/firmware.bin {
+        auth_basic "Firmware Download";
+        auth_basic_user_file /etc/nginx/.htpasswd;
+
+        # OTA enable/disable switch
+        set $ota_enabled "on";
+        if ($ota_enabled = "off") {
+            return 503 "OTA service temporarily disabled";
+        }
+
+        # Current latest version (UPDATE THIS)
+        set $latest_version "1.0.3";
+        set $firmware_md5 "f0abd8bb6eb5e01a7a1db3caa325c0e1";
+
+        # Return 304 if device already has latest version
+        if ($http_x_esp8266_version = $latest_version) {
+            return 304 "No Available version update";
+        }
+
+        add_header x-MD5 $firmware_md5;
+        try_files $uri =404;
+    }
+}
+```
+
 ### HTTP API Endpoints
 The firmware provides REST API endpoints for monitoring and control:
 
 #### Status & Monitoring
 - **GET `/`** - Root status page showing version, build date/time
+- **GET `/config`** - Configuration info JSON
+  ```json
+  {
+    "wifi_ssid": "MyNetwork",
+    "wifi_ip": "192.168.1.100",
+    "wifi_mac": "AA:BB:CC:DD:EE:FF",
+    "mqtt_server": "mqtt.example.com",
+    "ota_auth": true,
+    "relay_enabled": true,
+    "relay_active": false,
+    "relay_current_threshold": -50.0,
+    "relay_cell_low_threshold": 2.7,
+    "relay_voltage_threshold": 46.0,
+    "relay_charge_threshold": 8.0,
+    "http_update_enabled": true,
+    "http_update_url": "http://server/firmware.bin"
+  }
+  ```
 - **GET `/stats`** - System statistics JSON (RSSI, uptime, version)
   ```json
-  {"Rssi": -45, "Uptime": 123456, "Version": "1.0.0"}
+  {"Rssi": -45, "Uptime": 123456, "Version": "1.0.0", "MqttOk": true}
   ```
 - **GET `/detail`** - Detailed BMS data JSON (voltage, current, cells, temperatures, FET status, relay state, etc.)
   ```json
@@ -261,6 +355,7 @@ The firmware publishes JSON-formatted messages to two main topics:
 - Blinks during WiFi/MQTT connection (0.6s interval via Ticker)
 - Solid LOW during data collection
 - HIGH during sleep period
+- **Relay Active**: Fast flashing (0.2s interval) when relay is active (overrides normal behavior)
 
 ## Important Technical Details
 

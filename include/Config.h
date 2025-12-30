@@ -1,7 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define VERSION "1.0.1"
+#define VERSION "1.0.5"
 
 #define WIFI_SSID "[WIFI_SSID]"
 #define WIFI_PW "[WIFI_PASSWORD]"
@@ -27,6 +27,6 @@
 
 // HTTP Update Configuration (ESP8266httpUpdate - pull-based OTA)
 #define HTTP_UPDATE_ENABLED true           // Set to false to disable HTTP update feature
-#define HTTP_UPDATE_URL "http://[OTA_SERVER]/jbd-esp8266/firmware.bin"                 // URL to firmware.bin (e.g., "http://server/firmware.bin")
+#define HTTP_UPDATE_URL "http://[OTA_SERVER]/jbd-esp8266/firmware.bin" // URL to firmware.bin (e.g., "http://server/firmware.bin")
 
 #endif
