@@ -2,6 +2,7 @@
 #include <ESP8266WiFi.h>
 #include <ESPAsyncTCP.h>
 #include <ESPAsyncWebServer.h>
+#include <ESP8266httpUpdate.h>
 
 // Enable async mode for ElegantOTA
 #define ELEGANTOTA_USE_ASYNC_WEBSERVER 1
@@ -40,15 +41,18 @@ String lastDetailJson = "{}";
 
 // Global connection status
 bool mqttConnected = false;
+bool bmsConnected = false;
 
 // Relay control with TTL
 #if RELAY_ENABLED
 unsigned long relayOffTime = 0;  // Timestamp when relay should turn off (0 = off)
 bool relayActive = false;
 String relayReason = "";  // Global variable to track relay activation reason
+bool relayLedFlashing = false;  // Track if LED is currently flashing for relay
 
 // Forward declarations
 void activateRelay(unsigned long durationMs, String reason);
+void updateLedForRelayState();
 
 // MQTT callback for relay control
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
@@ -79,6 +83,49 @@ void tick() {
     digitalWrite(LED_BUILTIN, !state);     // set pin to the opposite state
 }
 
+#if HTTP_UPDATE_ENABLED
+unsigned long lastHttpUpdateCheck = 0;  // Last HTTP update check timestamp
+
+// Check and perform HTTP update from configured URL
+void checkHttpUpdate() {
+    if (strlen(HTTP_UPDATE_URL) == 0) {
+        return;
+    }
+
+    // Check interval - skip if not enough time has passed (5 minutes)
+    unsigned long now = millis();
+    if (lastHttpUpdateCheck != 0 && (now - lastHttpUpdateCheck) < 300000) {
+        return;
+    }
+    lastHttpUpdateCheck = now;
+
+    Serial.println("Checking for HTTP update from: " + String(HTTP_UPDATE_URL));
+
+    WiFiClient updateClient;
+    ESPhttpUpdate.setLedPin(LED_BUILTIN, LOW);
+    ESPhttpUpdate.rebootOnUpdate(true);
+
+    // Set authentication if OTA_PASSWORD is configured
+    if (strlen(OTA_PASSWORD) > 0) {
+        ESPhttpUpdate.setAuthorization("admin", OTA_PASSWORD);
+    }
+
+    t_httpUpdate_return ret = ESPhttpUpdate.update(updateClient, HTTP_UPDATE_URL, VERSION);
+
+    switch (ret) {
+        case HTTP_UPDATE_FAILED:
+            Serial.println("HTTP Update failed: " + String(ESPhttpUpdate.getLastError()) + " - " + ESPhttpUpdate.getLastErrorString());
+            break;
+        case HTTP_UPDATE_NO_UPDATES:
+            Serial.println("HTTP Update: No update available (current version: " + String(VERSION) + ")");
+            break;
+        case HTTP_UPDATE_OK:
+            Serial.println("HTTP Update successful, rebooting...");
+            break;
+    }
+}
+#endif
+
 void setup() {
     Serial.begin(74880);
     Serial.println("Setup...");
@@ -98,11 +145,42 @@ void setup() {
 
     // Initialize ElegantOTA (Async Mode)
     server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
-        String response = "JBD BMS ESP8266 - OTA Ready\n";
+        String response = "JBD BMS ESP8266\n";
         response += "Version: " + String(VERSION) + "\n";
         response += "Build Date: " + String(__DATE__) + "\n";
         response += "Build Time: " + String(__TIME__) + "\n";
         request->send(200, "text/plain", response);
+    });
+
+    // HTTP API endpoint for configuration info
+    server.on("/config", HTTP_GET, [](AsyncWebServerRequest *request) {
+        JsonDocument doc;
+        doc["wifi_ssid"] = String(SSID);
+        doc["wifi_ip"] = WiFi.localIP().toString();
+        doc["wifi_mac"] = WiFi.macAddress();
+        doc["mqtt_server"] = String(MQTT_BROKER);
+        doc["ota_auth"] = strlen(OTA_PASS) > 0;
+        #if RELAY_ENABLED
+        doc["relay_enabled"] = true;
+        doc["relay_active"] = relayActive;
+	#else
+        doc["relay_enabled"] = false;
+        doc["relay_active"] = false;
+        #endif
+	doc["relay_current_threshold"] = RELAY_CURRENT_THRESHOLD;
+        doc["relay_cell_low_threshold"] = RELAY_CELL_LOW_THRESHOLD;
+        doc["relay_voltage_threshold"] = RELAY_VOLTAGE_THRESHOLD;
+        doc["relay_charge_threshold"] = RELAY_CHARGE_THRESHOLD;
+        #if HTTP_UPDATE_ENABLED
+        doc["http_update_enabled"] = true;
+        #else
+	doc["http_update_enabled"] = false;
+	#endif
+	doc["http_update_url"] = String(HTTP_UPDATE_URL);
+
+        char jsonBuffer[512];
+        serializeJson(doc, jsonBuffer);
+        request->send(200, "application/json", jsonBuffer);
     });
 
     // HTTP API endpoints for stats and detail
@@ -235,18 +313,26 @@ void updateRelayState() {
         }
     }
 }
+
+// Update LED flashing state based on relay status
+void updateLedForRelayState() {
+    if (relayActive && !relayLedFlashing) {
+        // Relay just became active - start fast flashing (0.2s interval)
+        ticker.attach(0.2, tick);
+        relayLedFlashing = true;
+        Serial.println("LED flashing enabled for relay active");
+    } else if (!relayActive && relayLedFlashing) {
+        // Relay just became inactive - stop flashing
+        ticker.detach();
+        digitalWrite(LED_BUILTIN, HIGH);  // Turn off LED
+        relayLedFlashing = false;
+        Serial.println("LED flashing disabled");
+    }
+}
 #endif
 
 void updateSystemStats() {
     JsonDocument doc;
-
-    String mac = WiFi.macAddress();
-    Serial.println("MAC: " + mac);
-    doc["Mac"] = mac;
-
-    String ssid = WiFi.SSID();
-    Serial.println("SSID: " + ssid);
-    doc["Ssid"] = ssid;
 
     long rssi = WiFi.RSSI();
     Serial.println("RSSI: " + String(rssi));
@@ -258,8 +344,9 @@ void updateSystemStats() {
 
     doc["Version"] = VERSION;
     doc["MqttOk"] = mqttConnected;
+    doc["BmsOk"] = bmsConnected;
 
-    char jsonBuffer[256];
+    char jsonBuffer[128];
     serializeJson(doc, jsonBuffer);
     lastStatsJson = String(jsonBuffer);
     client.publish("jbd_bms_stats", jsonBuffer);
@@ -433,6 +520,9 @@ void updateBMSData() {
     }
     #endif
 
+    // Update global BMS connection status
+    bmsConnected = hasBmsData && hasPackData;
+
     // Publish single JSON message
     char jsonBuffer[1024];
     serializeJson(doc, jsonBuffer);
@@ -443,7 +533,13 @@ void updateBMSData() {
 
 void loop() {
     Serial.println("Loop start");
+    #if RELAY_ENABLED
+    if (!relayLedFlashing) {
+        digitalWrite(LED_BUILTIN, LOW);
+    }
+    #else
     digitalWrite(LED_BUILTIN, LOW);
+    #endif
 
     bool wifiConnected = true;
     int retryWifi = 0;
@@ -468,6 +564,11 @@ void loop() {
     if (wifiConnected) {
         // Handle OTA updates (async web server handles requests automatically)
         ElegantOTA.loop();
+
+        // Check for HTTP updates (pull-based OTA)
+        #if HTTP_UPDATE_ENABLED
+        checkHttpUpdate();
+        #endif
     }
 
     mqttConnected = wifiConnected;
@@ -499,25 +600,39 @@ void loop() {
         Serial.println("Failed to connect to MQTT broker");
     }
 
+    #if RELAY_ENABLED
+    if (!relayLedFlashing) {
+        ticker.detach();
+        digitalWrite(LED_BUILTIN, LOW);
+    }
+    #else
     ticker.detach();
     digitalWrite(LED_BUILTIN, LOW);
+    #endif
 
     Serial.println("Wifi and MQTT ready");
 
     delay(1000);
 
-    updateSystemStats();
-
     updateBMSData();
+
+    updateSystemStats();
 
     client.loop();
 
     // Update relay state (check TTL and turn off if expired)
     #if RELAY_ENABLED
     updateRelayState();
+    updateLedForRelayState();
     #endif
 
+    #if RELAY_ENABLED
+    if (!relayLedFlashing) {
+        digitalWrite(LED_BUILTIN, HIGH);
+    }
+    #else
     digitalWrite(LED_BUILTIN, HIGH);
+    #endif
     Serial.println("Loop end");
 
     delay(2000);

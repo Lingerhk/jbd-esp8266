@@ -7,12 +7,16 @@ ESP8266 firmware for monitoring and controlling JBD BMS (Battery Management Syst
 - **BMS Monitoring**: Read voltage, current, cell voltages, temperature, charge %, cycle count
 - **MQTT Publishing**: JSON-formatted data to `jbd_bms_stats` and `jbd_bms_detail` topics
 - **HTTP REST API**:
+  - `/config` - Configuration info (WiFi, MQTT, relay thresholds)
   - `/stats` - System statistics (RSSI, uptime)
   - `/detail` - Complete BMS data (voltage, cells, temps, etc.)
   - `/set_mosfet` - Control BMS charge/discharge MOSFETs
   - `/active_relay` - Manual relay control (optional)
-- **OTA Updates**: Wireless firmware updates via ElegantOTA
+- **OTA Updates**:
+  - Push-based: Web interface via ElegantOTA (`/update`)
+  - Pull-based: Automatic HTTP updates from remote server
 - **Relay Control**: Optional automatic relay based on BMS conditions
+- **LED Indicator**: Fast flashing when relay active, normal during operation
 - **Mock Mode**: Test without physical BMS hardware
 
 ## Quick Start
@@ -41,9 +45,14 @@ ESP8266 firmware for monitoring and controlling JBD BMS (Battery Management Syst
 
 ## API Examples
 
-**Get BMS version:**
+**Get device info:**
 ```bash
 curl http://<device-ip>/
+```
+
+**Get configuration:**
+```bash
+curl http://<device-ip>/config
 ```
 
 **Get BMS data:**
@@ -72,7 +81,7 @@ curl "http://<device-ip>/active_relay?duration=300"
 
 | Topic | Description |
 |-------|-------------|
-| `jbd_bms_stats` | System stats: MAC, SSID, RSSI, uptime, version |
+| `jbd_bms_stats` | System stats: RSSI, uptime, version, MQTT status |
 | `jbd_bms_detail` | BMS data: voltage, current, cells, temps, relay state |
 
 **Example data from `jbd_bms_stats`:**
@@ -80,7 +89,7 @@ curl "http://<device-ip>/active_relay?duration=300"
 # cmd: mosquitto_sub -d -h <mqtt-server> -t 'jbd_bms_stats' -u "<user>" -P "<password>" -i jbd0003 -v
 
 # data sample:
-{"Mac":"50:02:91:D9:00:90","Ssid":"CokeZero","Rssi":-81,"Uptime":364612,"Version":"1.0.0","MqttOk":true}
+{"Rssi":-81,"Uptime":364612,"Version":"1.0.5","MqttOk":true}
 ```
 
 **Example data from `jbd_bms_detail`:**
@@ -92,8 +101,6 @@ curl "http://<device-ip>/active_relay?duration=300"
 ```
 
 
-**Example - Activate relay via MQTT:**
-
 ### Subscribe Topics
 
 | Topic | Payload | Description |
@@ -103,13 +110,6 @@ curl "http://<device-ip>/active_relay?duration=300"
 **Example - Activate relay via MQTT:**
 ```bash
 mosquitto_pub -h <mqtt-server> -t 'jbd_bms_relay' -u "<user>" -P "<password>" -m "300"
-```
-
-**Mock Mode Configuration**
-```bash
-# Edit in platformio.ini
-build_flags =
-   -D BMS_MOCK_MODE=0
 ```
 
 ## Hardware
