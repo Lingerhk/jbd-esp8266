@@ -3,3 +3,5 @@
 .DS_Store
 .git
 .claude
+# Local configuration with credentials — never commit.
+include/Config.h
