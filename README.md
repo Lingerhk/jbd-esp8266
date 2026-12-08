@@ -123,6 +123,7 @@ mosquitto_pub -h <mqtt-server> -t 'jbd_bms_relay' -u "<user>" -P "<password>" -m
 
 - JBD BMS library forked from [@rahmaevao's JbdBms](https://github.com/rahmaevao/JbdBms)
 - Base code inspired by [jbd-bms-mqtt](https://github.com/d4rken/jbd-bms-mqtt)
+- Mock data in `mock/` captured with [sshoecraft/jbdtool](https://github.com/sshoecraft/jbdtool)
 
 ## Documentation
 
